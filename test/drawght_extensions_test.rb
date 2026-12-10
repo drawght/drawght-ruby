@@ -35,8 +35,39 @@ describe "drawght extensions" do
         expect(dataset).must_equal result
       end
     end
-  end
 
+    describe "#deep_transliterate_keys!" do
+      it "transliterate all keys" do
+        dataset = {
+          Autor: {
+            Nome: "Isaac Asimov",
+            "Aniversário" => "1920-01-02"
+          },
+          Livros: [
+            { "Título" => "Foundation", Ano: 1951 },
+            { "Título" => "Foundation and Empire", Ano: 1952 },
+            { "Título" => "Second Foundation", Ano: 1953 },
+          ]
+        }
+
+        result = {
+          "Autor" => {
+            "Nome" => "Isaac Asimov",
+            "Aniversario" => "1920-01-02",
+          },
+          "Livros" => [
+            { "Titulo" => "Foundation", "Ano" => 1951 },
+            { "Titulo" => "Foundation and Empire", "Ano" => 1952 },
+            { "Titulo" => "Second Foundation", "Ano" => 1953 },
+          ]
+        }
+
+        dataset.deep_transliterate_keys!
+
+        expect(dataset).must_equal result
+      end
+    end
+  end
 
   describe "array extensions" do
     using Drawght::ArrayExtensions
