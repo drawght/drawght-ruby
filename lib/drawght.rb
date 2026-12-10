@@ -12,7 +12,10 @@ module Drawght
     Compiler.new template
   end
 
-  def self.compile(template, data)
-    load_template(template).compile data
+  def self.compile(template, dataset, **options)
+    load_template(template)
+      .dataset_from(dataset, **options)
+      .compile
+      .result
   end
 end
