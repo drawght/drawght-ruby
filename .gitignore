@@ -2,3 +2,4 @@
 **.bkp*
 drawght-*.gem
 lib/drawght/version.rb
+.bundle/ruby/**
