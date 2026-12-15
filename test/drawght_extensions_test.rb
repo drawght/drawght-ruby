@@ -36,17 +36,17 @@ describe "drawght extensions" do
       end
     end
 
-    describe "#deep_transliterate_keys!" do
-      it "transliterate all keys" do
+    describe "#deep_transform_keys!" do
+      it "transform all keys" do
         dataset = {
           Autor: {
             Nome: "Isaac Asimov",
-            "Aniversário" => "1920-01-02"
+            "Aniversario" => "1920-01-02"
           },
           Livros: [
-            { "Título" => "Foundation", Ano: 1951 },
-            { "Título" => "Foundation and Empire", Ano: 1952 },
-            { "Título" => "Second Foundation", Ano: 1953 },
+            { "Titulo" => "Foundation", Ano: 1951 },
+            { "Titulo" => "Foundation and Empire", Ano: 1952 },
+            { "Titulo" => "Second Foundation", Ano: 1953 },
           ]
         }
 
@@ -62,7 +62,7 @@ describe "drawght extensions" do
           ]
         }
 
-        dataset.deep_transliterate_keys!
+        dataset.deep_transform_keys! { |key| key.to_s }
 
         expect(dataset).must_equal result
       end

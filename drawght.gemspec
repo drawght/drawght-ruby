@@ -10,6 +10,7 @@ Gem::Specification.new do |spec|
   spec.date = Drawght::RELEASE_DATE || %x(git log main --format='%as' --max-count=1)
   spec.licenses = ["MIT"]
   spec.platform = Gem::Platform::RUBY
+  spec.required_ruby_version = ">= 3.0"
   spec.require_paths = ["lib"]
 
   spec.files = [
