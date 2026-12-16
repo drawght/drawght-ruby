@@ -28,12 +28,20 @@ module Commands
   end
 
   def self.versioning filename = nil
-    template = "#{__dir__}/lib/drawght/version.rb.erb"
-    versioning = filename || template.sub(".erb", "")
-    templating = File.read template
-    renderer = ERB.new templating, trim_mode: '-'
+    templates = [
+      "#{__dir__}/lib/drawght/version.rb.erb",
+      "#{__dir__}/doc/tag.txt.erb",
+    ]
 
-    File.write versioning, renderer.result(release.instance_eval{ binding })
+    render_template = lambda do |template|
+      versioning = filename || template.sub(".erb", "")
+      templating = File.read template
+      renderer = ERB.new templating, trim_mode: '-'
+
+      File.write versioning, renderer.result(release.instance_eval{ binding })
+    end
+
+    templates.each &render_template
   end
 
   Release = Struct.new *changelog.first.keys.map(&:to_sym), keyword_init: true
