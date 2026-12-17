@@ -6,7 +6,6 @@ require "yaml"
 require "date"
 require "erb"
 require "pry-byebug"
-require_relative "#{__dir__}/lib/drawght"
 
 module Commands
   def self.changelog
@@ -19,6 +18,7 @@ module Commands
 
   def self.test file = nil
     require "minitest/autorun"
+    require "#{__dir__}/lib/drawght"
 
     filename_pattern = file || "#{__dir__}/test/*_test.rb"
 
