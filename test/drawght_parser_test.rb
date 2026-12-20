@@ -127,6 +127,7 @@ describe "drawght parser" do
         "#" => false,
         ":" => false,
         "*" => false,
+        "/" => false,
       }
     }
 
@@ -161,6 +162,25 @@ describe "drawght parser" do
 
       for (template, expected) in expectations
         expect(parser.pathkeys_from template).must_equal expected
+      end
+    end
+
+    it "raises syntax error" do
+      invalid_path_keys = [
+        "invalid/path.key",
+        "invalid/path#key",
+        "invalid/path:key",
+        "invalid/path*key",
+        "invalid/path/key",
+        "invalid*path.key",
+        "invalid*path#key",
+        "invalid*path:key",
+        "invalid*path*key",
+        "invalid*path/key",
+      ]
+
+      for invalid_path_key in invalid_path_keys
+        expect { parser.pathkeys_from invalid_path_key }.must_raise Parser::SyntaxError
       end
     end
 

@@ -7,7 +7,7 @@ module Tracker
   CONTEXT = Parser::CONTEXT
 
   def pathing hash, *pathkeys
-    if i = pathkeys.index CONTEXT
+    if i = pathkeys.index(CONTEXT)
       prefixes, suffixes = pathkeys.slice(0..i - 1), pathkeys.slice(i + 1..-1)
       result = pathing(hash, *prefixes).map{ |item| pathing item, *suffixes }
       suffixes.last == LENGTH ? result.reduce(&:+) : result

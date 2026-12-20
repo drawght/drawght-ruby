@@ -1,4 +1,6 @@
-.vimsession
 **.bkp*
+.bundle/ruby/**
+.vimsession
+Gemfile.lock
+doc/tag.txt
 drawght-*.gem
-lib/drawght/version.rb

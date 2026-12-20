@@ -6,16 +6,23 @@ module Drawght
 module HashExtensions
   refine Hash do
     def deep_stringify_keys!
+      deep_transform_keys! { |key| key.to_s }
+
+      self
+    end
+
+    def deep_transform_keys! &block
       transform_keys! do |key|
-        case value = fetch(key)
-        when Hash then value.deep_stringify_keys!
+        case value = fetch(key) { |k| "<Key '#{k}' not found>" }
+        when Hash then
+          value.deep_transform_keys! &block
         when Array then
           value.map! do |item|
-            (item.is_a? Hash) ? item.deep_stringify_keys! : item
+            (item.is_a? Hash) ? (item.deep_transform_keys! &block) : item
           end
         end
 
-        key.to_s
+        block.yield key
       end
 
       self
@@ -31,23 +38,42 @@ class Compiler
 
   attr_reader :template, :dataset, :result
 
-  def initialize template, dataset = nil
+  def initialize template
     @template = template
     @result = template.dup
-    @dataset = dataset.deep_stringify_keys! if dataset
   end
 
-  def compile dataset
-    @dataset ||= dataset.deep_stringify_keys!
-    compile!
+  def dataset_from dataset, keys_convertion: nil
+    return if dataset.nil?
+
+    @dataset = convert_dataset_keys_from dataset, keys_convertion
+
+    self
   end
 
-  def compile!
+  def compile
+    return result if dataset.nil?
+
     convert
     result
+
+    self
   end
 
   private
+
+  include Transliterator
+
+  def convert_dataset_keys_from dataset, keys_convertion = nil
+    case keys_convertion
+    when :parameterization
+      dataset.deep_transform_keys! { |key| parameterize key.to_s }
+    when :transliteration
+      dataset.deep_transform_keys! { |key| transliterate key.to_s }
+    else
+      dataset.deep_stringify_keys!
+    end
+  end
 
   def convert
     lines = template.lines.map do |line|

@@ -3,48 +3,56 @@
 describe "drawght compiler" do
   require "date"
 
-  def compile(template, dataset)
-    Drawght::Compiler.new(template).compile dataset
+  def compile(template, dataset, **options)
+    @compiled = compiler(template, dataset, **options).compile
   end
 
+  def compiler(template, dataset, **options)
+    Drawght::Compiler.new(template).dataset_from dataset, **options
+  end
+
+  attr_reader :compiled
+
   describe "when compiling" do
-    dataset = {
-      Name: "Drawght",
-      Version: "0.1.0",
-      "Release Date" => "2021-07-01",
-      "Start-at" => "2021-06-30",
-      Changelog: [
-        {
-          Version: "0.1.0",
-          Release: "2021-07-11",
-          Summary: "Work in progress!",
-          Changes: [
-            "Variables",
-            "Objects",
-            "Lists",
-          ]
-        }, {
-          Version: "0.2.0",
-          Release: "2024-08-30",
-          Summary: "Tests and tests.",
-          Changes: [
-            "Tests for variables",
-            "Tests for objects",
-            "Tests for lists",
-          ]
-        }
-      ],
-      Package: {
-        Name: "drawght-compiler",
+    def dataset
+      return {
+        Name: "Drawght",
         Version: "0.1.0",
-        Release: "2021-07-01"
-      },
-      Tags: [
-        "Text",
-        "Parsing",
-        "Test",
-      ]
-    }
+        "Release Date" => "2021-07-01",
+        "Start-at" => "2021-06-30",
+        Changelog: [
+          {
+            Version: "0.1.0",
+            Release: "2021-07-11",
+            Summary: "Work in progress!",
+            Changes: [
+              "Variables",
+              "Objects",
+              "Lists",
+            ]
+          }, {
+            Version: "0.2.0",
+            Release: "2024-08-30",
+            Summary: "Tests and tests.",
+            Changes: [
+              "Tests for variables",
+              "Tests for objects",
+              "Tests for lists",
+            ]
+          }
+        ],
+        Package: {
+          Name: "drawght-compiler",
+          Version: "0.1.0",
+          Release: "2021-07-01"
+        },
+        Tags: [
+          "Text",
+          "Parsing",
+          "Test",
+        ]
+      }
+    end
 
     it "converts variables, attributes and items" do
       expections = {
@@ -54,7 +62,8 @@ describe "drawght compiler" do
       }
 
       for (template, expected) in expections
-        expect(compile template, dataset).must_equal expected
+        compile template, dataset
+        expect(compiled.result).must_equal expected
       end
     end
 
@@ -72,20 +81,23 @@ describe "drawght compiler" do
         - Lists
       end_text
 
-      expect(compile template, dataset).must_equal expection
+      compile template, dataset
+
+      expect(compiled.result).must_equal expection
     end
 
     it "converts collection of objects" do
       template = "- [{references:name}]({references:url})\n"
-      result = compile template, {
+      expected = "- [Mustache](//mustache.github.io)\n- [Handlebars](//handlebarsjs.com)\n"
+
+      compile template, {
         references: [
           { name: "Mustache", url: "//mustache.github.io" },
           { name: "Handlebars", url: "//handlebarsjs.com" },
         ]
       }
-      expected = "- [Mustache](//mustache.github.io)\n- [Handlebars](//handlebarsjs.com)\n"
 
-      expect(result).must_equal expected
+      expect(compiled.result).must_equal expected
     end
 
     it "converts nested collection of objects" do
@@ -93,7 +105,7 @@ describe "drawght compiler" do
         - [{references:language.name}]({references:language.url})
       end_text
 
-      result = compile template, {
+      compile template, {
         references: [
           {
             language: {
@@ -109,7 +121,7 @@ describe "drawght compiler" do
         ]
       }
 
-      expect(result).must_equal <<~end_text.lstrip
+      expect(compiled.result).must_equal <<~end_text.lstrip
         - [Mustache](//mustache.github.io)
         - [Handlebars](//handlebarsjs.com)
       end_text
@@ -121,13 +133,52 @@ describe "drawght compiler" do
         Release: today
       }
 
-      expect(compile "{Release}", data).must_equal "#{today}"
+      compile "{Release}", data
+
+      expect(compiled.result).must_equal "#{today}"
     end
 
     it "converts collection length" do
-      expect(compile "{Changelog#&}", dataset).must_equal dataset.dig("Changelog").size.to_s
-      expect(compile "{Tags#&}", dataset).must_equal dataset.dig("Tags").size.to_s
-      expect(compile "{Changelog#1.Changes#&}", dataset).must_equal dataset.dig("Changelog", 0, "Changes").size.to_s
+      expect(compile("{Changelog#&}", dataset).result).must_equal dataset[:Changelog].size.to_s
+      expect(compile("{Tags#&}", dataset).result).must_equal dataset[:Tags].size.to_s
+      expect(compile("{Changelog#1.Changes#&}", dataset).result).must_equal dataset.dig(:Changelog, 0, :Changes).size.to_s
+    end
+  end
+
+  describe "when compile with transform_keys option" do
+    def dataset
+      return {
+        "Título" => "Drawght",
+        "Sub-título" => "Trasmutador",
+        "Sumário/Resumo" => "E é só isso",
+        "Descrição" => "Um transmutador é basicamente um 'troque isso por aquilo'."
+      }
+    end
+
+    expected = "# Drawght - Trasmutador: E é só isso\n\n" \
+        "Um transmutador é basicamente um 'troque isso por aquilo'."
+
+    it "try converts dataset with field transliterated and raises syntax error" do
+      template = "# {Titulo} - {Sub-titulo}: {Sumario/Resumo}\n\n{Descricao}"
+      expect { Drawght.compile template, dataset, keys_convertion: :transliteration }
+        .must_raise Drawght::Parser::SyntaxError
+    end
+
+    it "converts dataset with field transliterated and returns result" do
+      local_dataset = dataset.tap do |base|
+        base["Sumario"] = base.delete "Sumário/Resumo"
+      end
+      template = "# {Titulo} - {Sub-titulo}: {Sumario}\n\n{Descricao}"
+      result = Drawght.compile template, local_dataset, keys_convertion: :transliteration
+
+      expect(result).must_equal expected
+    end
+
+    it "converts dataset with field parameterized and returns result" do
+      template = "# {titulo} - {sub-titulo}: {sumario-resumo}\n\n{descricao}"
+      result = Drawght.compile template, dataset, keys_convertion: :parameterization
+
+      expect(result).must_equal expected
     end
   end
 end

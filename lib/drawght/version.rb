@@ -1,9 +1,12 @@
 # encoding: utf-8
 
+require "date"
+
 module Drawght
-  VERSION = "0.0.0-development"
-  RELEASE_DATE = Date.today.to_s
+  VERSION = "1.2.0"
+  RELEASE_DATE = "2026-12-20"
   CHANGESET = [
-    "Work In Progress",
+    "Option to transliterate and parameterize the property names of the dataset.",
+    "Compatibilities for Ruby >= 3.0.0.",
   ]
 end
