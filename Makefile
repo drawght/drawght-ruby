@@ -29,9 +29,10 @@ test:
 	$(ruby.run) ${@} ${file}
 
 versioning:
-#?$ make versioning [file=<FILE>]
-#?    Creates versions files (module and tag file). Default module file is
-#?    lib/drawght/version.rb.
+#?$ make versioning
+#?    Creates versions files (module and tag file):
+#?    - doc/latest_version.md
+#?    - lib/drawght/version.rb
 #?    The version information is in the CHANGELOG.yaml file.
 	$(ruby.run) ${@} ${file}
 
